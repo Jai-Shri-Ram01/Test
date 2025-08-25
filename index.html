@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Firebase TV Schedule Editor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+  <h2>TV Schedule (Edit with Firebase Firestore)</h2>
+  <form id="addForm">
+    <input id="showName" placeholder="Show Name" required>
+    <input id="showTime" placeholder="Time" required>
+    <button type="submit">Add Show</button>
+  </form>
+  <ul id="shows"></ul>
+  
+  <!-- Firebase JS SDKs -->
+  <script type="module">
+    // Firebase v9+ Modular SDKs (CDN)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+    // Your config (fixed, .appspot.com!)
+    const firebaseConfig = {
+      apiKey: "AIzaSyCmXODpstIza9ML0wU9KbCfG3cqSZQIXMM",
+      authDomain: "cool-25fb5.firebaseapp.com",
+      projectId: "cool-25fb5",
+      storageBucket: "cool-25fb5.appspot.com",
+      messagingSenderId: "60443306447",
+      appId: "1:60443306447:web:54b7b2c63c86297c404aba",
+      measurementId: "G-J7DGXR5TTK"
+    };
+    // Init Firebase & Firestore
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const showsRef = collection(db, "shows");
+
+    // Add Show
+    document.getElementById('addForm').onsubmit = async e => {
+      e.preventDefault();
+      const name = document.getElementById('showName').value.trim();
+      const time = document.getElementById('showTime').value.trim();
+      if(name && time) {
+        await addDoc(showsRef, { name, time });
+        document.getElementById('addForm').reset();
+      }
+    };
+
+    // Live Render & Edit/Delete
+    onSnapshot(showsRef, snap => {
+      const ul = document.getElementById('shows');
+      ul.innerHTML = "";
+      snap.forEach(docSnap => {
+        const d = docSnap.data();
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <input value="${d.name}" style="width:130px" onchange="window.editShow('${docSnap.id}', this.value, 'name')" />
+          <input value="${d.time}" style="width:90px" onchange="window.editShow('${docSnap.id}', this.value, 'time')" />
+          <button onclick="window.deleteShow('${docSnap.id}')">🗑️ Delete</button>
+        `;
+        ul.appendChild(li);
+      });
+    });
+
+    // Edit Show Function (attach globally)
+    window.editShow = async (id, value, field) => {
+      await updateDoc(doc(showsRef, id), { [field]: value });
+    };
+    // Delete Show Function (attach globally)
+    window.deleteShow = async (id) => {
+      if(confirm("Delete this show?")) {
+        await deleteDoc(doc(showsRef, id));
+      }
+    };
+  </script>
+</body>
+</html>
